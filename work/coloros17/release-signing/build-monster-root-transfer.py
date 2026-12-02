@@ -24,7 +24,7 @@ def hash_file(path):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
-def compare(original, candidate, scratch):
+def compare(original, candidate, scratch, *, image_bytes=SYSTEM_BYTES):
     ranges = []
     offset = 0
     left_hash, right_hash = hashlib.sha256(), hashlib.sha256()
@@ -48,7 +48,7 @@ def compare(original, candidate, scratch):
                         old.write(p)
                         new.write(q)
             offset += len(a)
-        if right.read(1) or offset != SYSTEM_BYTES or not ranges:
+        if right.read(1) or offset != image_bytes or not ranges:
             raise ValueError("Unexpected System image size or empty difference")
     return ranges, (old_data, new_data), (left_hash.hexdigest(), right_hash.hexdigest())
 

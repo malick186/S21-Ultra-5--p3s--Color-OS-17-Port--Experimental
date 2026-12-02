@@ -4,6 +4,6 @@ Experimental source and research for running ColorOS 17.0.1.203 on the Exynos Ga
 
 ## Current status
 
-RC8 reached Android init and `lmkd` on the handset with SELinux enforcing. Boot stalled while init waited for Samsung’s TrustZone daemon, which repeatedly exited. RC9 restores the Samsung vendor policy’s property reads for both TrustZone daemons. Handset boot completion remains pending. The phone is back on the verified MonsterROM baseline.
+The latest RC9 handset checkpoint reaches the ColorOS setup wizard on the SM-G998B. Touch and buttons respond after the SurfaceFlinger fix. Setup is blocked at Wi-Fi with Airplane mode off. ColorOS Home and live SELinux status have yet to be confirmed on this checkpoint. The build retains the enforcing policy used by the preceding handset tests. The owner-signed Wi-Fi diagnostic is ready for its first handset test.
 
-The project source covers firmware inspection, boot and recovery diagnostics, partition assembly, owner signing, and offline validation. Running those scripts requires locally supplied inputs and toolchains. See the [boot investigation](docs/boot-investigation.md) for the comparison and its limits.
+The project source covers firmware inspection, boot and recovery diagnostics, partition assembly, owner signing, and offline validation. Running the scripts requires locally supplied inputs and toolchains. See the [latest handset checkpoint](docs/rc9-handset-checkpoint.md) and [boot investigation](docs/boot-investigation.md).
