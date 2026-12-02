@@ -65,6 +65,15 @@ fi
 
 logcat_config=
 sdk_contexts=
+skip_product_overlays=${RC7_SKIP_PRODUCT_OVERLAYS:-0}
+observe_product_overlays=${RC7_OBSERVE_PRODUCT_OVERLAYS:-0}
+if [[ "$observe_product_overlays" == 1 ]]; then
+    [[ "$donor_enabled" == 1 && ${RC7_NATIVE_POLICY_SETUP:-0} == 1 ]] || {
+        echo 'Product overlay observation requires donor images and native policy setup' >&2
+        exit 2
+    }
+    skip_product_overlays=1
+fi
 if [[ ${RC7_LABEL_SDK_FULL:-0} == 1 ]]; then
     [[ "$monster" == 0 ]] || { echo 'The SDK-full label trial uses the ColorOS fixture' >&2; exit 2; }
     ramdisk="${ramdisk%.cpio}-sdk-full.cpio"
@@ -226,7 +235,18 @@ for policy in ${RC7_POLICIES:-v4 v5}; do
         -L "$qemu_package/usr/share/qemu" -machine virt,accel=tcg -cpu neoverse-n1 -smp "$cpus" -m 5120 \
         -nodefaults -display none -monitor none -serial stdio -no-reboot -nic none \
         "${storage[@]}" -kernel "$kernel" -initrd "$ramdisk" \
-        -append "console=ttyAMA0 earlycon=pl011,0x09000000 rootfstype=ramfs rdinit=/init loglevel=7 panic=1 initcall_blacklist=exynos_kernel_text_info,exynos_kernel_text_info.cfi_jt p3s_fixture_native_policy=${RC7_NATIVE_POLICY_SETUP:-0} p3s_fixture_monster=$monster p3s_fixture_full_vendor=${RC7_UFS_VENDOR:-0} p3s_fixture_donor_overlays=$donor_enabled p3s_fixture_skip_product_overlays=${RC7_SKIP_PRODUCT_OVERLAYS:-0} p3s_fixture_policy=$policy androidboot.init_fatal_reboot_target=recovery androidboot.hardware=exynos2100 androidboot.force_normal_boot=1 androidboot.verifiedbootstate=orange androidboot.vbmeta.device_state=unlocked androidboot.veritymode=disabled" >> "$log" 2>&1 || rc=$?
+        -append "console=ttyAMA0 earlycon=pl011,0x09000000 rootfstype=ramfs rdinit=/init loglevel=7 panic=1 initcall_blacklist=exynos_kernel_text_info,exynos_kernel_text_info.cfi_jt p3s_fixture_native_policy=${RC7_NATIVE_POLICY_SETUP:-0} p3s_fixture_monster=$monster p3s_fixture_full_vendor=${RC7_UFS_VENDOR:-0} p3s_fixture_donor_overlays=$donor_enabled p3s_fixture_skip_product_overlays=$skip_product_overlays p3s_fixture_observe_product_overlays=$observe_product_overlays p3s_fixture_policy=$policy androidboot.init_fatal_reboot_target=recovery androidboot.hardware=exynos2100 androidboot.force_normal_boot=1 androidboot.verifiedbootstate=orange androidboot.vbmeta.device_state=unlocked androidboot.veritymode=disabled" >> "$log" 2>&1 || rc=$?
     printf '\nQEMU_EXIT=%s\n' "$rc" >> "$log"
     grep -aE 'RC7_FIXTURE|GUEST_(TRACE|RAM_ABORT|RAM_LOG)|init second stage|Failed to initialize property|apexd-bootstrap.*(Activated|exited)|Restarting system|QEMU_EXIT' "$log" || true
+    if [[ "$observe_product_overlays" == 1 ]]; then
+        # Android init can report the observer's status after policy loads, even if
+        # the inherited console no longer accepts writes from the observer.
+        observer_pid=$(sed -nE 's/^RC7_FIXTURE_OVERLAYS observer_pid=([0-9]+)\r?$/\1/p' "$log")
+        if [[ ! "$observer_pid" =~ ^[0-9]+$ ]] ||
+           ! grep -aE "Untracked process \\(pid: ${observer_pid} .*exited with status 0([[:space:]]|$)" "$log"; then
+            echo 'Product overlay observer did not verify all six read-only mounts' >&2
+            exit 1
+        fi
+        echo 'All six read-only second-stage Product overlay mounts verified'
+    fi
 done

@@ -49,6 +49,46 @@ static void read_value(const char *path, char *data, size_t size)
     close(fd);
 }
 
+static void observe_product_overlays(void)
+{
+    FILE *mounts = fopen("/proc/1/mountinfo", "r");
+    if (!mounts) fail("open Android init mountinfo");
+    pid_t observer = fork();
+    if (observer < 0) fail("fork Product overlay observer");
+    if (observer > 0) {
+        fprintf(stderr, "RC7_FIXTURE_OVERLAYS observer_pid=%ld\n", (long)observer);
+        fclose(mounts);
+        return;
+    }
+    char *line = NULL;
+    size_t capacity = 0;
+    fputs("RC7_FIXTURE_OVERLAYS watching init mountinfo\n", stderr);
+    const char *targets[] = {"/product/app", "/product/priv-app", "/product/lib64",
+                             "/product/lib", "/product/etc/permissions", "/product/framework"};
+    unsigned int seen = 0;
+    for (unsigned int attempt = 0; attempt < 95 && seen != 0x3f; ++attempt) {
+        rewind(mounts);
+        while (getline(&line, &capacity, mounts) >= 0) {
+            char target[256], options[256];
+            if (!strstr(line, " - overlay overlay-p3s-coloros ") ||
+                sscanf(line, "%*u %*u %*s %*s %255s %255s", target, options) != 2 ||
+                (strcmp(options, "ro") && strncmp(options, "ro,", 3))) continue;
+            for (size_t i = 0; i < sizeof(targets) / sizeof(targets[0]); ++i) {
+                if (!(seen & (1U << i)) && !strcmp(target, targets[i])) {
+                    fprintf(stderr, "RC7_FIXTURE_OVERLAYS %s", line);
+                    seen |= 1U << i;
+                }
+            }
+        }
+        if (seen == 0x3f) break;
+        sleep(1);
+    }
+    fprintf(stderr, "RC7_FIXTURE_OVERLAYS matched_mask=0x%02x\n", seen);
+    free(line);
+    fclose(mounts);
+    _exit(seen == 0x3f ? 0 : 1);
+}
+
 static dev_t kernel_dev(const char *path)
 {
     char dev[32];
@@ -293,6 +333,7 @@ int main(void)
     if (monster || strstr(command, " p3s_fixture_native_policy=1 ")) {
         if (mount("tmpfs", "/second_stage_resources", "tmpfs", MS_NOSUID | MS_NODEV | MS_NOEXEC,
                   "mode=0755")) fail("mount Android second-stage resources tmpfs");
+        if (strstr(command, " p3s_fixture_observe_product_overlays=1 ")) observe_product_overlays();
         fputs("RC7_FIXTURE_EXEC shipped init selinux_setup enforcing=1\n", stderr);
         execl("/system/bin/init", "/system/bin/init", "selinux_setup", (char *)NULL);
         fail("execute shipped policy setup");
