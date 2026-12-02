@@ -1,0 +1,18 @@
+# Local firmware inputs, signing material, and generated artifacts
+*.img
+*.apex
+*.capex
+*.zip
+*.7z
+*.tar
+*.tar.*
+*.lz4
+*.pem
+*.key
+*.pk8
+*.p12
+*.bin
+*.log
+owner-signing/
+outputs/
+__pycache__/
