@@ -4,6 +4,6 @@ Experimental source and research for running ColorOS 17.0.1.203 on the Exynos Ga
 
 ## Current status
 
-The latest ColorOS release tested on the handset returned to Download Mode. Its trigger remains unresolved. Labeling `ro.build.version.sdk_full` with the existing `build_prop` type cleared the early `lmkd` abort in the enforcing QEMU comparison. Native ColorOS init also mounted all six read-only Product overlays during second-stage startup and reached `lmkd`. A full ColorOS boot and a validated flashable release are still pending.
+RC8 reached Android init and `lmkd` on the handset with SELinux enforcing. Boot stalled while init waited for Samsung’s TrustZone daemon, which repeatedly exited. RC9 restores the Samsung vendor policy’s property reads for both TrustZone daemons. Handset boot completion remains pending. The phone is back on the verified MonsterROM baseline.
 
 The project source covers firmware inspection, boot and recovery diagnostics, partition assembly, owner signing, and offline validation. Running those scripts requires locally supplied inputs and toolchains. See the [boot investigation](docs/boot-investigation.md) for the comparison and its limits.

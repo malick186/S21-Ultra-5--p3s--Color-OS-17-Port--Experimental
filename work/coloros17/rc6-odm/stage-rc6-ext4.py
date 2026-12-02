@@ -187,7 +187,9 @@ def change_block_audit(base, result, target_blocks, fs_bytes):
     return touches, scratch
 
 
-def install(image, base, updates, name, work):
+def install(image, base, updates, name, work, *, expected_hashes=None):
+    if expected_hashes is None:
+        expected_hashes = TARGETS[name]
     core, xattrs, commands = {}, {}, []
     paths = [ROOT] + [f"{ROOT}/{leaf}" for leaf in updates]
     permitted = metadata_blocks(image) | inode_blocks(image, paths)
@@ -201,8 +203,8 @@ def install(image, base, updates, name, work):
         path = f"{ROOT}/{leaf}"
         copied = work / f"{leaf}.v5-input"
         shutil.copyfile(payload, copied)
-        if EXT4["digest"](copied) != TARGETS[name][leaf]:
-            raise ValueError(f"The staged V5 input for {path} changed during the copy")
+        if EXT4["digest"](copied) != expected_hashes[leaf]:
+            raise ValueError(f"The staged policy input for {path} changed during the copy")
         attrs = {}
         current = EXT4["stat_metadata"](image, path)
         for attr, size in current["xattr_sizes"].items():
