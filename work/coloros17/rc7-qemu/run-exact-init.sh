@@ -64,6 +64,15 @@ if [[ -n ${RC7_MONSTER_IMAGES:-} ]]; then
 fi
 
 logcat_config=
+sdk_contexts=
+if [[ ${RC7_LABEL_SDK_FULL:-0} == 1 ]]; then
+    [[ "$monster" == 0 ]] || { echo 'The SDK-full label trial uses the ColorOS fixture' >&2; exit 2; }
+    ramdisk="${ramdisk%.cpio}-sdk-full.cpio"
+    sdk_contexts="$out/sdk-full-property-contexts"
+    /opt/codex-rom/monsterrom-p3s/source/out/tools/bin/dump.erofs --cat \
+        --path=/system/etc/selinux/plat_property_contexts "$system" | \
+        python3 -B "$project/rc7-qemu/label-sdk-full.py" > "$sdk_contexts"
+fi
 if [[ -n ${RC7_LMKD_OVERRIDE:-} ]]; then
     ramdisk="${ramdisk%.cpio}-lmkd.cpio"
 fi
@@ -92,7 +101,8 @@ on init
 EOF
 fi
 
-if [[ ! -f "$ramdisk" || "$project/rc7-qemu/exact-init-entry.c" -nt "$ramdisk" || "$0" -nt "$ramdisk" ]]; then
+if [[ ! -f "$ramdisk" || "$project/rc7-qemu/exact-init-entry.c" -nt "$ramdisk" || "$0" -nt "$ramdisk" ||
+      ( -n "$sdk_contexts" && "$project/rc7-qemu/label-sdk-full.py" -nt "$ramdisk" ) ]]; then
     aarch64-linux-gnu-gcc -O2 -Wall -Wextra -Werror -static \
         "$project/rc7-qemu/exact-init-entry.c" -o "$out/exact-init-entry"
     if [[ "$vendor_mode" == subset ]]; then
@@ -101,7 +111,7 @@ if [[ ! -f "$ramdisk" || "$project/rc7-qemu/exact-init-entry.c" -nt "$ramdisk" |
         mkfs.erofs -T0 --quiet --tar=f "$out/vendor-fixture.erofs" "$out/vendor-fixture.tar"
     fi
     python3 - "$out/fixture-device.tar" "${RC7_INIT_OVERRIDE:-}" "$logcat_config" "${RC7_LMKD_OVERRIDE:-}" \
-        "${RC7_LIBLOG_OVERRIDE:-}" "${RC7_RUNTIME_OVERRIDE:-}" <<'PY'
+        "${RC7_LIBLOG_OVERRIDE:-}" "${RC7_RUNTIME_OVERRIDE:-}" "$sdk_contexts" <<'PY'
 from pathlib import Path
 import sys
 import tarfile
@@ -120,7 +130,8 @@ with tarfile.open(Path(sys.argv[1]), 'w', format=tarfile.PAX_FORMAT) as archive:
                     (sys.argv[3], 'logcat-init.rc', 0, 0o644, 'system_file'),
                     (sys.argv[4], 'candidate-lmkd', 2000, 0o755, 'lmkd_exec'),
                     (sys.argv[5], 'candidate-liblog.so', 0, 0o644, 'system_lib_file'),
-                    (sys.argv[6], 'candidate-runtime.apex', 0, 0o644, 'system_file')]
+                    (sys.argv[6], 'candidate-runtime.apex', 0, 0o644, 'system_file'),
+                    (sys.argv[7], 'sdk-full-property-contexts', 0, 0o644, 'property_contexts_file')]
     for source, name, gid, mode, context in replacements:
         if source:
             path = Path(source)
@@ -204,6 +215,7 @@ for policy in ${RC7_POLICIES:-v4 v5}; do
         else sha256sum "$kernel" "$system" "$system_ext" "$product" "$vendor" "$odm" "$v4" "${donor_images[@]}"; fi
         if [[ "$vendor_mode" == subset ]]; then sha256sum "$out/vendor-fixture.erofs"; fi
         if [[ -n "$logcat_config" ]]; then sha256sum "$logcat_config"; fi
+        if [[ -n "$sdk_contexts" ]]; then sha256sum "$sdk_contexts"; fi
         if [[ -n ${RC7_INIT_OVERRIDE:-} ]]; then sha256sum "$RC7_INIT_OVERRIDE"; fi
         if [[ -n ${RC7_LMKD_OVERRIDE:-} ]]; then sha256sum "$RC7_LMKD_OVERRIDE"; fi
         if [[ -n ${RC7_LIBLOG_OVERRIDE:-} ]]; then sha256sum "$RC7_LIBLOG_OVERRIDE"; fi
@@ -214,7 +226,7 @@ for policy in ${RC7_POLICIES:-v4 v5}; do
         -L "$qemu_package/usr/share/qemu" -machine virt,accel=tcg -cpu neoverse-n1 -smp "$cpus" -m 5120 \
         -nodefaults -display none -monitor none -serial stdio -no-reboot -nic none \
         "${storage[@]}" -kernel "$kernel" -initrd "$ramdisk" \
-        -append "console=ttyAMA0 earlycon=pl011,0x09000000 rootfstype=ramfs rdinit=/init loglevel=7 panic=1 initcall_blacklist=exynos_kernel_text_info,exynos_kernel_text_info.cfi_jt p3s_fixture_native_policy=${RC7_NATIVE_POLICY_SETUP:-0} p3s_fixture_monster=$monster p3s_fixture_full_vendor=${RC7_UFS_VENDOR:-0} p3s_fixture_donor_overlays=$donor_enabled p3s_fixture_policy=$policy androidboot.init_fatal_reboot_target=recovery androidboot.hardware=exynos2100 androidboot.force_normal_boot=1 androidboot.verifiedbootstate=orange androidboot.vbmeta.device_state=unlocked androidboot.veritymode=disabled" >> "$log" 2>&1 || rc=$?
+        -append "console=ttyAMA0 earlycon=pl011,0x09000000 rootfstype=ramfs rdinit=/init loglevel=7 panic=1 initcall_blacklist=exynos_kernel_text_info,exynos_kernel_text_info.cfi_jt p3s_fixture_native_policy=${RC7_NATIVE_POLICY_SETUP:-0} p3s_fixture_monster=$monster p3s_fixture_full_vendor=${RC7_UFS_VENDOR:-0} p3s_fixture_donor_overlays=$donor_enabled p3s_fixture_skip_product_overlays=${RC7_SKIP_PRODUCT_OVERLAYS:-0} p3s_fixture_policy=$policy androidboot.init_fatal_reboot_target=recovery androidboot.hardware=exynos2100 androidboot.force_normal_boot=1 androidboot.verifiedbootstate=orange androidboot.vbmeta.device_state=unlocked androidboot.veritymode=disabled" >> "$log" 2>&1 || rc=$?
     printf '\nQEMU_EXIT=%s\n' "$rc" >> "$log"
     grep -aE 'RC7_FIXTURE|GUEST_(TRACE|RAM_ABORT|RAM_LOG)|init second stage|Failed to initialize property|apexd-bootstrap.*(Activated|exited)|Restarting system|QEMU_EXIT' "$log" || true
 done

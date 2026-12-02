@@ -216,6 +216,10 @@ int main(void)
     bind("/system_root/linkerconfig", "/linkerconfig");
     bind("/system_root/init.environ.rc", "/init.environ.rc");
     if (!access("/fixture/candidate-init", F_OK)) bind("/fixture/candidate-init", "/system/bin/init");
+    if (!access("/fixture/sdk-full-property-contexts", F_OK)) {
+        bind("/fixture/sdk-full-property-contexts", "/system/etc/selinux/plat_property_contexts");
+        fputs("RC7_FIXTURE_SOURCE labeled ro.build.version.sdk_full as build_prop\n", stderr);
+    }
     if (!access("/fixture/candidate-runtime.apex", F_OK)) {
         bind("/fixture/candidate-runtime.apex", "/system/apex/com.android.runtime.apex");
         fputs("RC7_FIXTURE_SOURCE testing the MonsterROM Runtime APEX in the guest\n", stderr);
@@ -237,6 +241,9 @@ int main(void)
                                  "/my_bigball", "/my_region", "/my_product", "/my_stock"};
         for (size_t i = 0; i < sizeof(targets) / sizeof(targets[0]); ++i) mount_ufs_image(i + 1, "erofs", targets[i], dm);
         close(dm);
+    }
+    int skip_product_overlays = strstr(command, " p3s_fixture_skip_product_overlays=1 ") != NULL;
+    if (overlays && !skip_product_overlays) {
         const char *dirs[] = {"app", "priv-app", "lib64", "lib"};
         for (size_t i = 0; i < sizeof(dirs) / sizeof(dirs[0]); ++i) {
             char target[64], lower[512];
@@ -255,6 +262,8 @@ int main(void)
             if (mount("overlay", target, "overlay", MS_RDONLY, lower)) fail(target);
         }
         fputs("RC7_FIXTURE_SOURCE applied six read-only Product overlays\n", stderr);
+    } else if (overlays) {
+        fputs("RC7_FIXTURE_SOURCE mounted donor partitions without Product overlays\n", stderr);
     }
     if (mount("tmpfs", "/dev", "tmpfs", MS_NOSUID, "mode=0755,size=128m")) fail("mount dev tmpfs");
     const char *directories[] = {"/dev/block", "/dev/socket", "/dev/dm-user", "/dev/pts"};
