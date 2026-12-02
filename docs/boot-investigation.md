@@ -26,4 +26,12 @@ The RC7 System image already includes six read-only Product overlay commands in 
 
 The VM uses the measured kernel, generic ARM64 hardware, read-only ROM images and disposable guest RAM. Handset-specific secure storage, modem and trusted-execution hardware are outside its coverage. The latest handset check confirmed MonsterROM on C2, boot complete with SELinux enforcing and user storage unlocked.
 
+## MonsterROM-based RC8 test
+
+The SDK-full label is embedded in the actual staged System image. The EROFS check and standalone hashtree verify. All core bytes outside the property-context data extent match RC7. With the exact MonsterROM kernel, the guest loaded the ColorOS policy with SELinux enforcing, mounted all six read-only Product overlays and started `lmkd` without a reported exit before timeout. This run used the on-image label without the guest property-context override.
+
+The staged Vendor BOOT retains the MonsterROM DTB and all other ramdisk entries. The two first-stage fstab copies use ext4 for the staged Vendor and ODM files, and map all eight donor mountpoints. Both fstab copies and the regenerated footer passed readback. The 13 logical images fit the measured `super` group when they replace the current contents. The test installer verifies the measured TWRP, boot-area images and primary and backup layout pages before writing. Its payload covers the logical images and Vendor BOOT. It does not write `userdata` or `metadata`. A handset boot and access to existing encrypted data still require verification.
+
+## Reproducing the VM comparison
+
 The runner and capture code are in [`rc7-qemu`](../work/coloros17/rc7-qemu). The MonsterROM mode expects local read-only partition images via `RC7_MONSTER_IMAGES`. Use `RC7_LABEL_SDK_FULL=1` for the one-property fix. Use `RC7_NATIVE_POLICY_SETUP=1` with `RC7_OBSERVE_PRODUCT_OVERLAYS=1` and the donor image set to check the six second-stage mounts. The observer requires read-only overlay entries for `/product/app`, `/product/priv-app`, `/product/lib64`, `/product/lib`, `/product/etc/permissions`, and `/product/framework`. The host checks that Android init reports success for the observer’s exact process ID. Increase `RC7_QEMU_TIMEOUT` if the host times out before the observer reports. The capture option `RC7_CAPTURE_ABORT=1` pauses at the first reported `lmkd` abort, recovers diagnostic records and removes the temporary guest RAM snapshot.

@@ -21,6 +21,7 @@ RC3_MARKER = "P3S_OWNER_ROM_RC3_PREFLIGHT_CLEAR"
 RC3_TWRP_MARKER = "P3S_OWNER_ROM_RC3_TWRP_PREFLIGHT_CLEAR"
 RC4_MARKER = "P3S_OWNER_ROM_RC4_PREFLIGHT_CLEAR"
 RC7_MARKER = "P3S_OWNER_ROM_RC7_PREFLIGHT_CLEAR"
+MONSTER_RC8_MARKER = "P3S_MONSTER_COLOROS_RC8_PREFLIGHT_CLEAR"
 
 
 def build(rom, output, key, certificate):
@@ -32,7 +33,7 @@ def build(rom, output, key, certificate):
         package_certificate = original.read("META-INF/com/android/otacert")
     markers = {"owner-unlocked-recovery-candidate": MARKER, "owner-unlocked-legacy-c2-rc2": RC2_MARKER,
                "owner-unlocked-legacy-c2-rc3": RC3_MARKER, "owner-unlocked-legacy-c2-rc4": RC4_MARKER,
-               "owner-unlocked-legacy-c2-rc7": RC7_MARKER}
+               "owner-unlocked-legacy-c2-rc7": RC7_MARKER, "monster-c2-twrp-coloros-rc8-test": MONSTER_RC8_MARKER}
     if scope not in markers or package_certificate != certificate.read_bytes():
         raise ValueError("The ROM archive and smoke test must share the approved scope and owner certificate")
     marker = markers[scope]
@@ -58,15 +59,15 @@ def build(rom, output, key, certificate):
     signed = signer["sign_zip"](output, key, certificate)
     contents = output.read_bytes()
     archive_sha = hashlib.sha256(contents).hexdigest()
-    if scope == "owner-unlocked-legacy-c2-rc7":
+    if scope in {"owner-unlocked-legacy-c2-rc7", "monster-c2-twrp-coloros-rc8-test"}:
         with ZipFile(output) as smoke:
             if smoke.testzip() is not None or len(smoke.infolist()) != 3:
-                raise ValueError("The RC7 preflight pre-write members failed readback")
+                raise ValueError("The signed preflight pre-write members failed readback")
             signature = smoke.comment
         footer_size = len(signature)
         if (signature[-6:] != struct.pack("<HHH", footer_size, 0xffff, footer_size)
                 or signed["signed_bytes"] != len(contents) - footer_size - 2):
-            raise ValueError("The RC7 preflight signature envelope does not cover its exact bytes")
+            raise ValueError("The preflight signature envelope does not cover its exact bytes")
         with tempfile.TemporaryDirectory(prefix="p3s-preflight-cms-") as temporary:
             envelope = Path(temporary) / "signature.der"
             envelope.write_bytes(signature[:-6])

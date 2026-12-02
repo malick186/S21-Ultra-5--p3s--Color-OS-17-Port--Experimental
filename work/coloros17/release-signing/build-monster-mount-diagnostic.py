@@ -21,7 +21,7 @@ DEVICE = "/dev/block/by-name/vendor_boot"
 HELPER = "/tmp/p3s-monster-mount-check.sh"
 
 
-def candidate(original, key, scratch, row=ROW):
+def candidate(original, key, scratch, row=ROW, *, transform=None):
     avbtool = PROJECT / "donor-research/aosp-avbtool-native.py"
     module = runpy.run_path(str(avbtool))
     avb = module["Avb"]()
@@ -40,9 +40,16 @@ def candidate(original, key, scratch, row=ROW):
     members = list(cpio(ramdisk))
     selected = {item.name: ramdisk[item.contents:item.contents + item.length]
                 for item in members if item.name in FSTABS}
-    if set(selected) != set(FSTABS) or len(set(selected.values())) != 1 or b"my_manifest" in next(iter(selected.values())):
+    if set(selected) != set(FSTABS) or len(set(selected.values())) != 1:
         raise ValueError("Unexpected MonsterROM first-stage fstab copies")
-    updates = {path: data.rstrip(b"\n") + b"\n" + row for path, data in selected.items()}
+    current = selected[FSTABS[0]]
+    if transform is None:
+        if b"my_manifest" in current:
+            raise ValueError("MonsterROM already contains the diagnostic mount")
+        updated_fstab = current.rstrip(b"\n") + b"\n" + row
+    else:
+        updated_fstab = transform(current)
+    updates = dict.fromkeys(FSTABS, updated_fstab)
     new_cpio = repack["update_ramdisk"](ramdisk, members, updates)
     again = list(cpio(new_cpio))
     if [item.name for item in again] != [item.name for item in members]:
