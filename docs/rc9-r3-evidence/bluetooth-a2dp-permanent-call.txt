@@ -1,0 +1,2 @@
+mCallState=0
+Owner confirmed two-way audio during a normal SIM call after both signed updates.

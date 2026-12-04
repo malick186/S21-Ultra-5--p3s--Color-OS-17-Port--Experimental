@@ -1,0 +1,1 @@
+dd16d1ce2a9bc49f513bc2b619575f527acc94d50d00fd4828e48ad56b0aca9c  /dev/block/by-name/vendor_boot

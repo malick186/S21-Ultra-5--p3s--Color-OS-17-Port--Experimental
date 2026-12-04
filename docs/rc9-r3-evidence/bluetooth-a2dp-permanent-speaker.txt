@@ -1,0 +1,1 @@
+A2DP_PLAYBACK_UNVERIFIED route_type=2 saw_a2dp=false completed=true error=0

@@ -1,0 +1,6 @@
+{
+  "/lib/hw/android.hardware.bluetooth.audio@2.1-impl.so": "489c60c38baf7228ca1b0462d9657944c65e90881492f6cfb97f7261f9acf52a",
+  "/lib/hw/audio.bluetooth.default.so": "1af238623a7671b654ae828816cb79377df350b8f47d7e2b4195f435ecdf538e",
+  "/lib/libbluetooth_audio_session.so": "ad17cfa6bc1f0a44311df3336c604f16183c87d2878ff434c4da5cb38b44b872",
+  "/lib/android.hardware.bluetooth.audio@2.1.so": "f8fbaafe61673f6ea5a05310697ac4d152d317e8c281c133b7bfff5ff5144cb1"
+}

@@ -1,4 +1,6 @@
-# RC9 handset checkpoint
+# RC9 setup-wizard checkpoint
+
+This checkpoint documents the earlier setup-wizard trial. See the [verified RC9 fixes](rc9-verified-fixes.md) for later handset results.
 
 The target is the Exynos Galaxy S21 Ultra SM-G998B (`p3s`) on Samsung C2 bootloader `G998BXXSJHZC2`. The port uses ColorOS `CPH2747_17.0.1.203(EX01)` and the working MonsterROM hardware baseline. On the latest trial, the signed System patch cleared the unresponsive Welcome screen. Setup advanced to Wi-Fi, where it remained blocked after Airplane mode was turned off. The latest run reached the setup wizard. Home and a live `getenforce` read remain unverified because Android ADB has yet to authorize the PC.
 

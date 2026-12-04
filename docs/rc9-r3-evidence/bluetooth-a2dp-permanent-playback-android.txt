@@ -1,0 +1,2 @@
+A2DP_PLAYBACK_PASS route_type=8 saw_a2dp=true completed=true error=0
+Bluetooth crashed 0 times

@@ -35,6 +35,16 @@ SF_SKIP_BRANCH = bytes.fromhex("0e 00 00 14")
 SF_GPU_SYSTEM = "e78b3d96bbc5a07f17df4a3118f866a917a194661256397a2f0a5ca3d5ba23bb"
 AUDIO_USB_SYSTEM = "9fc3995be0cb7ca55ab91f02c655a19b0287bbe5eb5548a0ad108234613a473c"
 QTI_PERF_SYSTEM = "7ea765f6dea1403b885085789df8eaff62096da43995e8667ff8bc72b8c464b7"
+UNISKIA_SYSTEM = "8b5177e62cd1ba3f9df7750fec81559d69f6d45e6e193e40e00bf18d7eb6c773"
+WEBVIEW_LIBCUTILS_PATH = "/system/lib64/libcutils.so"
+WEBVIEW_LIBCUTILS_SHA = "3d51b9f757f4233856ac3420923badf3ee96221fdca5a24684ae4bd640c4a872"
+WEBVIEW_LIBCUTILS_PATCHED_SHA = "052064ce9cc2c6b5aebde252fc3c52784038b15190323c1e98caf90d6a7bfec8"
+WEBVIEW_CLASSIFIER_RANGE = (0x227B4, 0x2292C)
+WEBVIEW_UNWIND_RANGE = (0x13A59, 0x13A7C)
+WEBVIEW_LIBCUTILS_EXTENTS = (
+    (2, 78592, 125627, 47035, 679387136, 679403520, 16384),
+    (3, 125627, 151470, 25843, 679403520, 679419904, 16384),
+)
 UNISKIA_RETRY_OFFSET = 0x36136C
 AUDIO_MOUNT = (b"    mount overlay overlay-p3s-arm32 /system/lib ro noatime "
                b"redirect_dir=nofollow,override_creds=off,lowerdir=/vendor/p3s-arm32:/system/lib")
@@ -108,11 +118,13 @@ def audio_usb_changes(read, dump, source):
 
 
 def stage(source, output, dalvik_cache=False, memfd=False, sf_gpu_wait=False, audio_usb=False,
-          qti_perf=False, sf_uniskia_wait=False):
+          qti_perf=False, sf_uniskia_wait=False, webview_memfd=None):
     previous = runpy.run_path(str(HERE / "stage-rc7-system.py"))
     read, hash_file, erofs, avb_path = (previous[key] for key in ("read", "hash_file", "EROFS", "AVB"))
     source_hash, path = (DALVIK_SOURCE_HASH, DALVIK_PATH) if dalvik_cache else (SOURCE_HASH, PATH)
-    if qti_perf:
+    if webview_memfd is not None:
+        source_hash, path = UNISKIA_SYSTEM, WEBVIEW_LIBCUTILS_PATH
+    elif qti_perf:
         performance = runpy.run_path(str(HERE / "patch-qperformance.py"))
         source_hash, path = AUDIO_USB_SYSTEM, performance["JAR_PATH"]
     elif sf_uniskia_wait:
@@ -129,8 +141,24 @@ def stage(source, output, dalvik_cache=False, memfd=False, sf_gpu_wait=False, au
         raise ValueError("Use an existing directory with unused System output paths")
     dump = erofs / "dump.erofs"
     original = read(dump, "--cat", f"--path={path}", source)
-    extents = [tuple(map(int, row)) for row in previous["EXTENTS"].findall(read(dump, "-e", f"--path={path}", source))]
-    if qti_perf:
+    extent_report = read(dump, "-e", f"--path={path}", source)
+    extents = [tuple(map(int, row)) for row in previous["EXTENTS"].findall(extent_report)]
+    if webview_memfd is not None:
+        changed = webview_memfd.read_bytes()
+        start, end = WEBVIEW_CLASSIFIER_RANGE
+        unwind_start, unwind_end = WEBVIEW_UNWIND_RANGE
+        if (len(original) != 334176 or len(changed) != len(original)
+                or sha256(original).hexdigest() != WEBVIEW_LIBCUTILS_SHA
+                or sha256(changed).hexdigest() != WEBVIEW_LIBCUTILS_PATCHED_SHA
+                or changed[:unwind_start] != original[:unwind_start]
+                or changed[unwind_end:start] != original[unwind_end:start] or changed[end:] != original[end:]):
+            raise ValueError("Expected the exact ARM64 libcutils classifier and unwind correction")
+        measured = tuple(extent for extent in extents
+                         if original[extent[1]:extent[2]] != changed[extent[1]:extent[2]])
+        if len(extents) != 10 or measured != WEBVIEW_LIBCUTILS_EXTENTS:
+            raise ValueError("Unexpected libcutils EROFS extent map")
+        edits = [(path, original, changed, extent) for extent in measured]
+    elif qti_perf:
         changed = performance["patch_jar"](original)
         edits = [(path, original, changed, extent) for extent in extents
                  if original[extent[1]:extent[2]] != changed[extent[1]:extent[2]]]
@@ -175,7 +203,7 @@ def stage(source, output, dalvik_cache=False, memfd=False, sf_gpu_wait=False, au
         label = runpy.run_path(str(PROJECT / "rc7-qemu/label-sdk-full.py"))["label"]
         changed = encode_contexts(original, label)
         cluster = CLUSTER
-    if not (audio_usb or qti_perf):
+    if not (webview_memfd is not None or audio_usb or qti_perf):
         edits = [(path, original, changed, cluster)]
     avb = runpy.run_path(str(avb_path))
     hashtree = runpy.run_path(str(HERE / "avb-components.py"))["make_hashtree_tail"]
@@ -194,6 +222,8 @@ def stage(source, output, dalvik_cache=False, memfd=False, sf_gpu_wait=False, au
         for target, updated_data in {target: updated_data for target, _, updated_data, _ in edits}.items():
             if read(dump, "--cat", f"--path={target}", image) != updated_data:
                 raise ValueError(f"The staged file failed EROFS readback: {target}")
+        if webview_memfd is not None and read(dump, "-e", f"--path={path}", image) != extent_report:
+            raise ValueError("The libcutils inode or extent metadata changed")
         with source.open("rb") as old, image.open("rb") as new:
             for offset in range(0, CORE_BYTES, 4 << 20):
                 size = min(4 << 20, CORE_BYTES - offset)
@@ -232,7 +262,14 @@ def stage(source, output, dalvik_cache=False, memfd=False, sf_gpu_wait=False, au
                    "image_bytes": image.stat().st_size,
                    "erofs_check_passed": True, "standalone_hashtree_verified": True,
                    "signed_recovery_installer": False, "handset_boot_verified": False}
-        if qti_perf:
+        if webview_memfd is not None:
+            receipt.update(webview_memfd_classifier=True, changed_library=path,
+                           original_library_sha256=WEBVIEW_LIBCUTILS_SHA,
+                           library_sha256=sha256(changed).hexdigest(), classifier_file_range=WEBVIEW_CLASSIFIER_RANGE,
+                           unwind_fde_program_file_range=WEBVIEW_UNWIND_RANGE,
+                           changed_filesystem_byte_ranges=regions, erofs_metadata_identical=True,
+                           enforcing_policy_changed=False)
+        elif qti_perf:
             receipt.update(qti_perf=True, changed_jar=path, jar_sha256=sha256(changed).hexdigest(),
                            changed_filesystem_byte_ranges=regions)
         elif audio_usb:
@@ -264,6 +301,7 @@ if __name__ == "__main__":
     modes.add_argument("--audio-usb", action="store_true")
     modes.add_argument("--qti-perf", action="store_true")
     modes.add_argument("--sf-uniskia-wait", action="store_true")
+    modes.add_argument("--webview-memfd", type=Path, metavar="LIBCUTILS_SO")
     args = parser.parse_args()
     stage(args.source, args.output, args.dalvik_cache, args.memfd, args.sf_gpu_wait, args.audio_usb,
-          args.qti_perf, args.sf_uniskia_wait)
+          args.qti_perf, args.sf_uniskia_wait, args.webview_memfd)

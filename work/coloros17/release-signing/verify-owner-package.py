@@ -38,13 +38,15 @@ def verify(path, certificate, signed_chunk_observer=None):
             "owner-unlocked-legacy-c2-rc7": 2,
             "monster-c2-twrp-coloros-rc8-test": 2,
             "monster-c2-twrp-coloros-rc9-test": 2,
+            "monster-c2-twrp-coloros-rc9-checkpoint": 2,
         }
         if (approved_lanes.get(manifest["scope"]) != receipt["vbmeta_flags"]
                 or not receipt["recovery_installer_included"]):
             raise ValueError("The archive is missing the owner-unlocked installation path")
         release_revisions = {"owner-unlocked-legacy-c2-rc5": 6, "owner-unlocked-legacy-c2-rc6": 7,
                              "owner-unlocked-legacy-c2-rc7": 8, "monster-c2-twrp-coloros-rc8-test": 9,
-                             "monster-c2-twrp-coloros-rc9-test": 10}
+                             "monster-c2-twrp-coloros-rc9-test": 10,
+                             "monster-c2-twrp-coloros-rc9-checkpoint": 11}
         expected_revision = release_revisions.get(manifest["scope"])
         if expected_revision is not None and receipt.get("installer_revision") != expected_revision:
             raise ValueError(f"The archive scope requires installer revision {expected_revision}")
@@ -52,7 +54,8 @@ def verify(path, certificate, signed_chunk_observer=None):
         helper = archive.read("p3s-owner-device-check.sh")
         subprocess.run(["sh", "-n"], input=helper, check=True)
         check, update = script.index('"check") == "0"'), script.index("update_dynamic_partitions(")
-        if manifest["scope"] in {"monster-c2-twrp-coloros-rc8-test", "monster-c2-twrp-coloros-rc9-test"}:
+        if manifest["scope"] in {"monster-c2-twrp-coloros-rc8-test", "monster-c2-twrp-coloros-rc9-test",
+                                 "monster-c2-twrp-coloros-rc9-checkpoint"}:
             physical = re.findall(r'package_extract_file\("([^"]+)",\s*"(/dev/block/[^"]+)"\)', script)
             if (physical != [("vendor_boot.img", "/dev/block/by-name/vendor_boot")]
                     or not check < update < script.index('package_extract_file("vendor_boot.img"')
