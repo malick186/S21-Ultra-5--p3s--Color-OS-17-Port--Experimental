@@ -29,6 +29,8 @@ The source recipes require the locally supplied, hash-pinned firmware inputs, An
 
 The [R3 builder](../work/coloros17/release-signing/build-rc9-consolidated-a2dp.py) uses the signed R2 archive as its template. It replaces System, Vendor, ODM, System Ext, Product, My Product, and Vendor Boot with the exact handset-verified images. The installer targets the pinned MonsterROM baseline on Samsung C2 and requires TWRP with the matching owner certificate. The recovery installer leaves userdata and metadata outside its write set.
 
+The owner-signed R3 ZIP passed offline installer, image, and signature checks. Its components passed the handset tests above. The assembled ZIP is awaiting its first handset install. The [release receipt](rc9-r3-release-receipt.json) records the archive checksum and verified partition identities.
+
 Run it in the existing Linux build environment with the local release inputs, policy checker and signing identity configured. The [filtered handset evidence](rc9-r3-evidence) retains the exact readback and test-result lines the builder checks.
 
 ```bash

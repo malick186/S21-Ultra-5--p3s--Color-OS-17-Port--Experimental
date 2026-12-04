@@ -1,0 +1,26 @@
+{
+  "model": "SM-G998B",
+  "release": "consolidated-r3",
+  "archive_name": "SM-G998B-Monster-ColorOS-17-RC9-consolidated-r3-owner-signed.zip",
+  "archive_bytes": 7673148988,
+  "archive_sha256": "d767544663bb7b57bbe739be969af4f4a670d3a859cb13c3fe93312716e74473",
+  "owner_certificate_sha256_der": "98755f2119b12e745b9971a60dbd81ed34b22b145650cb428881b51400ee7d57",
+  "installer_revision": 11,
+  "component_validation_selinux": "Enforcing",
+  "compiled_odm_policy_sha256": "a15d424cb6f900614cf1ed89529707596a0761628e77b8954984d0a0486ceeb2",
+  "enforcing_policy_check_passed": true,
+  "recovery_cms_and_archive_checks_passed": true,
+  "installed_as_consolidated_zip": false,
+  "installer_writes_userdata": false,
+  "installer_writes_metadata": false,
+  "payload_partitions": 14,
+  "verified_replacement_partitions": {
+    "system": "a27bfae250540e8dd41db6baf8fa730b3dacb890ede8b9d61c889614f5ade8f1",
+    "vendor": "e6da79d9235e2417fc78a09f398d4e177e2ed76eb60d436a4c16d98d1a9887ad",
+    "odm": "cb667ef5df5e468ee45e710362e974d170635b5c9f7c9dc9215353f8643a2727",
+    "system_ext": "6077fa858094704a251822ce96ea0a4b77c5ba9e53de619934970970cd97b45f",
+    "product": "e5e31bc8453603c0c5eff58c31098914df7b7def5f197954017abc294d16942f",
+    "my_product": "135f38e5a072fe7b3b5e587259aef10dbc0733188a0f664196984f9b24052756",
+    "vendor_boot": "dd16d1ce2a9bc49f513bc2b619575f527acc94d50d00fd4828e48ad56b0aca9c"
+  }
+}
