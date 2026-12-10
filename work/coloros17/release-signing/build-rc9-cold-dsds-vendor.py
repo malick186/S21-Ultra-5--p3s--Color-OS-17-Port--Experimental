@@ -115,7 +115,7 @@ esac
 '''.encode()
 
 
-def stage(source, monster, dump_erofs, updater_archive, output, persistent_ready_dsds):
+def stage(source, monster, dump_erofs, updater_archive, output, persistent_ready_dsds, consolidated_r4=False):
     if not output.parent.is_dir() or output.exists() or output.is_symlink():
         raise ValueError("Choose an unused output directory with an existing parent")
     if source.stat().st_size != IMAGE_BYTES or digest(source) != SOURCE:
@@ -216,6 +216,8 @@ def stage(source, monster, dump_erofs, updater_archive, output, persistent_ready
                 raise ValueError("Unsigned transfer differs from verified Vendor ext4 and integrity changes")
 
         label = "cold-dsds-vendor-r2" if persistent_ready_dsds else "cold-dsds-vendor"
+        if consolidated_r4:
+            label = "r4-dual-sim-vendor"
         pack["build_pair"](
             updater_archive, source, image, staged, partition="vendor", label=label,
             mount_pattern=MOUNTS, expected_hashes=(SOURCE, target), image_bytes=IMAGE_BYTES,
@@ -241,4 +243,15 @@ if __name__ == "__main__":
     for arg in ("source", "monster", "dump-erofs", "updater-archive", "output"):
         cli.add_argument(f"--{arg}", required=True, type=Path)
     cli.add_argument("--persistent-ready-dsds", action="store_true")
-    stage(**vars(cli.parse_args()))
+    cli.add_argument("--consolidated-r4", action="store_true")
+    args = cli.parse_args()
+    if args.consolidated_r4:
+        SOURCE = "17f87867e6106f43493901d502d86567587513027e1127e33acbb98a86f61255"
+        COMPANIONS = {
+            "system": "9ad89e1d849936f051e8348d711b6d719e29789cf647611572437f62e448c1f4",
+            "system_ext": "865e58137aa229ab10ac1d9783f27b1316a8da3f15dfa739044607e11686f57b",
+            "odm": "75484d062a19bd422e508c233a4b279a0f4d07134f7c497f27aaf53c0332af7f",
+        }
+        PHYSICAL["vendor_boot"] = "dd16d1ce2a9bc49f513bc2b619575f527acc94d50d00fd4828e48ad56b0aca9c"
+        args.persistent_ready_dsds = True
+    stage(**vars(args))

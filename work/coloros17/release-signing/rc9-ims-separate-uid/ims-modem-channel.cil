@@ -1,0 +1,10 @@
+; Allow the dedicated IMS app to act as a client of the existing Exynos telephony HAL.
+(typeattributeset hal_telephony_client (p3s_samsung_ims))
+; These keys mirror each slot's computed MmTel support.
+(type p3s_ims_mmtel_support_prop)
+(roletype object_r p3s_ims_mmtel_support_prop)
+(typeattributeset property_type (p3s_ims_mmtel_support_prop))
+(typeattributeset system_property_type (p3s_ims_mmtel_support_prop))
+(typeattributeset system_internal_property_type (p3s_ims_mmtel_support_prop))
+(allow p3s_samsung_ims p3s_ims_mmtel_support_prop (file (getattr open read map)))
+(allow p3s_samsung_ims p3s_ims_mmtel_support_prop (property_service (set)))

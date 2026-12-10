@@ -1,0 +1,9 @@
+; Match the existing priv_app JIT tmpfs lane on this pre-memfd-class kernel.
+(typetransition p3s_samsung_epdg tmpfs file appdomain_tmpfs)
+(typetransition p3s_samsung_ims tmpfs file appdomain_tmpfs)
+(allow p3s_samsung_epdg appdomain_tmpfs (file (read write getattr map execute)))
+(allow p3s_samsung_ims appdomain_tmpfs (file (read write getattr map execute)))
+
+; Vendor's exact /dev/socket/eris label takes precedence on the running device.
+; The existing connectto rule still restricts the peer process to p3s_eris.
+(allow p3s_samsung_epdg eris_socket (sock_file (write getattr)))

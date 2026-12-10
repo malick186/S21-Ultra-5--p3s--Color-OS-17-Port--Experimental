@@ -1,0 +1,3 @@
+/system/bin/eris  u:object_r:p3s_eris_exec:s0
+/dev/socket/eris  u:object_r:p3s_eris_socket:s0
+/data/misc/eris(/.*)?  u:object_r:p3s_eris_data_file:s0

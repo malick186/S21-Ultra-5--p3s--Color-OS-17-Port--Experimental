@@ -1,0 +1,7 @@
+; System Server publishes only the two Samsung IMS endpoints after caller authentication.
+(deny p3s_samsung_ims p3s_secims_service (service_manager (add)))
+(deny p3s_samsung_ims p3s_imsbase_service (service_manager (add)))
+(allow system_server p3s_secims_service (service_manager (add)))
+(allow system_server p3s_imsbase_service (service_manager (add)))
+(allow p3s_samsung_ims p3s_epdg_routing_service (service_manager (find)))
+(allow p3s_samsung_ims system_server (binder (call transfer)))

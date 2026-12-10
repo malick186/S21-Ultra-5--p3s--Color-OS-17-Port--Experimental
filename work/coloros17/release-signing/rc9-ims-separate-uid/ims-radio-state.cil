@@ -1,0 +1,10 @@
+; Keep the Samsung timer writable only from the IMS package's dedicated domain.
+(type p3s_ims_twwan_timer_prop)
+(roletype object_r p3s_ims_twwan_timer_prop)
+(typeattributeset property_type (p3s_ims_twwan_timer_prop))
+(typeattributeset system_property_type (p3s_ims_twwan_timer_prop))
+(typeattributeset system_restricted_property_type (p3s_ims_twwan_timer_prop))
+(allow p3s_samsung_ims p3s_ims_twwan_timer_prop (file (getattr open read map)))
+(allow p3s_samsung_ims p3s_ims_twwan_timer_prop (property_service (set)))
+(allow rild p3s_ims_twwan_timer_prop (file (getattr open read map)))
+(allow radio p3s_ims_twwan_timer_prop (file (getattr open read map)))

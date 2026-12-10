@@ -1,0 +1,40 @@
+; Run the original C2 system-to-HAL bridge in a dedicated core domain.
+(type p3s_ims_radio_bridge)
+(type p3s_ims_radio_bridge_exec)
+(roletype r p3s_ims_radio_bridge)
+(roletype object_r p3s_ims_radio_bridge_exec)
+(typeattributeset domain (p3s_ims_radio_bridge))
+(typeattributeset coredomain (p3s_ims_radio_bridge))
+(typeattributeset file_type (p3s_ims_radio_bridge_exec))
+(typeattributeset exec_type (p3s_ims_radio_bridge_exec))
+(typeattributeset system_file_type (p3s_ims_radio_bridge_exec))
+(typetransition init p3s_ims_radio_bridge_exec process p3s_ims_radio_bridge)
+(allow init p3s_ims_radio_bridge_exec (file (getattr open read execute map)))
+(allow init p3s_ims_radio_bridge (process (transition siginh rlimitinh signal sigkill)))
+(allow p3s_ims_radio_bridge p3s_ims_radio_bridge_exec (file (entrypoint getattr open read execute map)))
+(allow p3s_ims_radio_bridge init (fd (use)))
+(allow p3s_ims_radio_bridge init (process (sigchld)))
+
+; Its only modem transport is the existing authorized radio HAL client path.
+(typeattributeset hal_telephony_client (p3s_ims_radio_bridge))
+(typeattributeset halclientdomain (p3s_ims_radio_bridge))
+(allow p3s_ims_radio_bridge hwservicemanager (binder (call transfer)))
+(allow hwservicemanager p3s_ims_radio_bridge (binder (call transfer)))
+(allow hwservicemanager p3s_ims_radio_bridge (dir (search)))
+(allow hwservicemanager p3s_ims_radio_bridge (file (getattr read open map)))
+(allow hwservicemanager p3s_ims_radio_bridge (process (getattr)))
+(allow p3s_ims_radio_bridge hwbinder_device (chr_file (getattr open read write ioctl map)))
+
+; Samsung's bridge creates abstract stream endpoints in its own category.
+(allow p3s_ims_radio_bridge self (unix_stream_socket (create bind listen accept read write getattr getopt setopt shutdown)))
+(allow p3s_samsung_ims p3s_ims_radio_bridge (unix_stream_socket (connectto)))
+
+; Subtract inherited legacy accesses unrelated to this private HAL client.
+(deny p3s_ims_radio_bridge vendor_default_prop (file (read open)))
+(deny p3s_ims_radio_bridge vendor_cgroup_desc_file (file (ioctl read getattr lock map open watch watch_reads)))
+(deny p3s_ims_radio_bridge base_typeattr_932 (file (read open)))
+(deny p3s_ims_radio_bridge debugfs_type (file (ioctl lock open)))
+(deny p3s_ims_radio_bridge charger_status_prop (file (read open)))
+(deny p3s_ims_radio_bridge ashmem_libcutils_device (chr_file (open)))
+(deny pcc_component p3s_ims_radio_bridge (unix_stream_socket (read write getattr getopt shutdown)))
+(deny pcc_component p3s_ims_radio_bridge (fifo_file (write append)))

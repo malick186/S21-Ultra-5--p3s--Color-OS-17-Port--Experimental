@@ -1,0 +1,3 @@
+; Discover Android's normal telephony Binder interfaces as the dedicated IMS app.
+; Methods remain subject to the telephony service's existing permission checks.
+(allow p3s_samsung_ims radio_service (service_manager (find)))

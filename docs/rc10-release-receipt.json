@@ -1,0 +1,88 @@
+{
+  "scope": "monster-c2-twrp-coloros-rc9-checkpoint",
+  "partitions": {
+    "product": {
+      "bytes": 165396480,
+      "sha256": "dcce39ef2d97cd8755de075bb634d6a6876d61791033f6f8261286e42e1fabb0"
+    },
+    "my_carrier": {
+      "bytes": 335872,
+      "sha256": "73aaaefc645ca8f4dcf4517cee6fce2c912e781a7d2384fc6accf1267faaf8be"
+    },
+    "odm": {
+      "bytes": 4239360,
+      "sha256": "dca6f5ccc80d413cabf327ecc1c7286b4a989a52b72714058cf0ed958036ea40"
+    },
+    "my_stock": {
+      "bytes": 2945126400,
+      "sha256": "9433ebaf5539539b1f4e50f7cca26e4d8ff19962fc799452c40af26dd6f858ef"
+    },
+    "my_product": {
+      "bytes": 2890846208,
+      "sha256": "135f38e5a072fe7b3b5e587259aef10dbc0733188a0f664196984f9b24052756"
+    },
+    "my_manifest": {
+      "bytes": 434176,
+      "sha256": "fb5d2252df926d340cede14b625efa0ec52985466a3c302b0a3124b2d57aa519"
+    },
+    "my_bigball": {
+      "bytes": 335872,
+      "sha256": "d5fc02100b528046eaf468f6b605a560f909be8a7c14a44a2c6301ad7413869f"
+    },
+    "system": {
+      "bytes": 807600128,
+      "sha256": "b7948e0e34ab8b6ad1ebadce12f3c5b21f8c9cb0c02bfa8c15dde5178dbb20ad"
+    },
+    "my_heytap": {
+      "bytes": 335872,
+      "sha256": "083e1ebbbdb9866bd562a7f3b44e439d91c340231f32bc2f13e1308ff8e4ef2d"
+    },
+    "vendor": {
+      "bytes": 1728868352,
+      "sha256": "f0e5efb11705c3e53f1a7c21ad60875b31fbe613470c32544c454238fe38c134"
+    },
+    "my_region": {
+      "bytes": 67158016,
+      "sha256": "58f0e3ac7833d431ec8d4549de91f7516606746677d79f8ca46f391840c10246"
+    },
+    "my_engineering": {
+      "bytes": 335872,
+      "sha256": "79f7588dfd694051b97a652b6385ad615b7b2f5609e6dc0c4cdc7f1820bf9132"
+    },
+    "system_ext": {
+      "bytes": 966709248,
+      "sha256": "865e58137aa229ab10ac1d9783f27b1316a8da3f15dfa739044607e11686f57b"
+    },
+    "vendor_boot": {
+      "bytes": 67108864,
+      "sha256": "dd16d1ce2a9bc49f513bc2b619575f527acc94d50d00fd4828e48ad56b0aca9c"
+    }
+  },
+  "model": "SM-G998B",
+  "archive": "SM-G998B-Monster-ColorOS-17-RC10-owner-signed.zip",
+  "source_archive_sha256": "2efe215d0f0d91af920441b887d6553b8db23e2977f671e4c9bb0154bfdf1e97",
+  "signer": {
+    "certificate_sha256": "98755f2119b12e745b9971a60dbd81ed34b22b145650cb428881b51400ee7d57",
+    "signed_prefix_sha256": "1329cf515ba0064ebd7347b4d67e08c5d8201ab749a472ed10a2f7f498054743",
+    "signed_bytes": 7686121401,
+    "signature_comment_bytes": 2029
+  },
+  "enforcing_gate_passed": true,
+  "recovery_installer_included": true,
+  "installer_revision": 11,
+  "vbmeta_flags": 2,
+  "recovery_prerequisite": "exact MonsterROM C2 baseline and owner TWRP",
+  "userdata_written": false,
+  "metadata_written": false,
+  "handset_install_tested": false,
+  "release_variant": "RC10-handset-checkpoint",
+  "handset_partition_hashes_matched": true,
+  "odm_policy_sha256": "9bc31fecaf8109b3eaa62936816abfa03fca95cdabd9d5f50e14e06658ad381c",
+  "super_logical_metadata_recreated": true,
+  "archive_bytes": 7686123432,
+  "archive_sha256": "6bac0f4bafd5c0856f865e8a4d506ceb1470dfb1ffed6813544b1d557f414bc3",
+  "owner_certificate_sha256_der": "98755f2119b12e745b9971a60dbd81ed34b22b145650cb428881b51400ee7d57",
+  "official_openssl_detached_cms_verified_with_exact_owner_certificate": true,
+  "avb_flags": 2,
+  "payload_partitions": 14
+}

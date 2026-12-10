@@ -1,0 +1,3 @@
+/system/bin/p3s-epdg-rule-worker                 u:object_r:p3s_epdg_worker_exec:s0
+/system/bin/p3s_epdg/(tc|ip6tables|read-tc-ownership) u:object_r:p3s_epdg_worker_tool:s0
+/dev/socket/p3s_epdg_rules                       u:object_r:p3s_epdg_worker_socket:s0

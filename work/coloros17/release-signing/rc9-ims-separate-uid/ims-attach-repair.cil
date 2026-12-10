@@ -1,0 +1,14 @@
+; Both app processes need the standard Activity Manager lookup during attach.
+(allow p3s_samsung_epdg activity_service (service_manager (find)))
+(allow p3s_samsung_ims activity_service (service_manager (find)))
+
+; Limit property writes to the IMS updater's exact timestamp.
+(type p3s_ims_updater_last_check_prop)
+(roletype object_r p3s_ims_updater_last_check_prop)
+(typeattributeset property_type (p3s_ims_updater_last_check_prop))
+(typeattributeset system_property_type (p3s_ims_updater_last_check_prop))
+(typeattributeset system_internal_property_type (p3s_ims_updater_last_check_prop))
+(allow p3s_samsung_ims p3s_ims_updater_last_check_prop (file (getattr open read map)))
+(allow p3s_samsung_ims p3s_ims_updater_last_check_prop (property_service (set)))
+(allow p3s_samsung_ims property_socket (sock_file (write)))
+(allow p3s_samsung_ims init (unix_stream_socket (connectto)))

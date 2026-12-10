@@ -1,0 +1,17 @@
+; Restore the Samsung helper's original init transition. The service runs in
+; the existing owner's IMS category range, without cross-category trust.
+(allow init imsd_exec (file (read getattr map execute open)))
+(allow init imsd (process (transition siginh rlimitinh)))
+(allow imsd imsd_exec (file (read getattr map execute open entrypoint)))
+(typetransition init imsd_exec process imsd)
+
+; Only RC9's dedicated Samsung IMS domain can use this filesystem socket.
+(type p3s_imsd_socket)
+(roletype object_r p3s_imsd_socket)
+(typeattributeset file_type (p3s_imsd_socket))
+(allow init p3s_imsd_socket (sock_file (create setattr unlink)))
+(allow p3s_samsung_ims p3s_imsd_socket (sock_file (getattr write)))
+(allow p3s_samsung_ims imsd (unix_stream_socket (connectto)))
+
+; The original Samsung imsd binary installs IPsec transforms via XFRM.
+(allow imsd self (netlink_xfrm_socket (read write create getattr setattr lock append map bind connect getopt setopt shutdown nlmsg_read nlmsg_write nlmsg)))

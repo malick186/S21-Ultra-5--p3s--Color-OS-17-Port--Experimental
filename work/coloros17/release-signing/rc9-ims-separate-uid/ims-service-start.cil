@@ -1,0 +1,8 @@
+; Dedicated type for the exact Samsung IMS version key.
+(type p3s_ims_version_code_prop)
+(roletype object_r p3s_ims_version_code_prop)
+(typeattributeset property_type (p3s_ims_version_code_prop))
+(typeattributeset system_property_type (p3s_ims_version_code_prop))
+(typeattributeset system_internal_property_type (p3s_ims_version_code_prop))
+(allow p3s_samsung_ims p3s_ims_version_code_prop (file (getattr open read map)))
+(allow p3s_samsung_ims p3s_ims_version_code_prop (property_service (set)))

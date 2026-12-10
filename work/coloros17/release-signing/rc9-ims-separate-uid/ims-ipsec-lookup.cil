@@ -1,0 +1,2 @@
+; The dedicated IMS app may use Android's IPsec service for its own sockets.
+(allow p3s_samsung_ims ipsec_service (service_manager (find)))

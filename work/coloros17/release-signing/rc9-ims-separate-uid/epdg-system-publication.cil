@@ -1,0 +1,3 @@
+; Only system_server may publish the legacy Samsung ePDG service name.
+(deny p3s_samsung_epdg p3s_epdg_service (service_manager (add)))
+(allow system_server p3s_epdg_service (service_manager (add)))

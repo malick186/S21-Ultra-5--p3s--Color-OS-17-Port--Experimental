@@ -51,10 +51,23 @@ def verity_metadata(payload):
     return bytes(header) + b"".join(reversed(levels))
 
 
-def copy_tree_to_tar(root, archive_path, inventory, attrs, replacements, additions):
+def renamed_path(path, rename):
+    if rename is None or not path.is_relative_to(rename[0]):
+        return path
+    return rename[1] / path.relative_to(rename[0])
+
+
+def copy_tree_to_tar(root, archive_path, inventory, attrs, replacements, additions, addition_metadata=None,
+                     rename=None):
+    addition_metadata = addition_metadata or {}
     files = {Path("."): root, **inventory(root)}
     if files.keys() & additions.keys():
         raise ValueError("New System paths overlap existing files")
+    if rename is not None:
+        old, new = rename
+        if (old.parent != new.parent or old == new or old not in files or not files[old].is_dir()
+                or new in files or any(path.is_relative_to(new) for path in additions)):
+            raise ValueError("Expected a single System directory rename to an unused sibling")
     for name in additions:
         if name.is_absolute() or ".." in name.parts:
             raise ValueError(f"Invalid new System path: {name}")
@@ -62,7 +75,7 @@ def copy_tree_to_tar(root, archive_path, inventory, attrs, replacements, additio
             raise ValueError(f"Missing parent of new System path: {name}")
     with tarfile.open(archive_path, "x", format=tarfile.PAX_FORMAT) as archive:
         for name, path in sorted(files.items()):
-            entry = archive.gettarinfo(str(path), name.as_posix())
+            entry = archive.gettarinfo(str(path), renamed_path(name, rename).as_posix())
             if entry is None:
                 raise ValueError(f"Unsupported path in source System: {name}")
             seconds, nanoseconds = divmod(path.lstat().st_mtime_ns, 1_000_000_000)
@@ -82,25 +95,27 @@ def copy_tree_to_tar(root, archive_path, inventory, attrs, replacements, additio
                 archive.addfile(entry)
         for name, content in sorted(additions.items()):
             entry = tarfile.TarInfo(name.as_posix())
-            entry.pax_headers["SCHILY.xattr.security.selinux"] = SYSTEM_FILE_LABEL.decode()
+            default_mode = 0o755 if content is None else 0o644
+            mode, label = addition_metadata.get(name, (default_mode, SYSTEM_FILE_LABEL))
+            entry.mode = mode
+            entry.pax_headers["SCHILY.xattr.security.selinux"] = label.decode()
             if content is None:
                 entry.type = tarfile.DIRTYPE
-                entry.mode = 0o755
                 archive.addfile(entry)
             else:
-                entry.mode = 0o644
                 entry.size = len(content)
                 archive.addfile(entry, BytesIO(content))
 
 
-def verify_tree(before, after, inventory, attrs, replacements, additions):
+def verify_tree(before, after, inventory, attrs, replacements, additions, addition_metadata=None, rename=None):
+    addition_metadata = addition_metadata or {}
     original = {Path("."): before, **inventory(before)}
     candidate = {Path("."): after, **inventory(after)}
-    expected_paths = original.keys() | additions.keys()
+    expected_paths = {renamed_path(path, rename) for path in original} | additions.keys()
     if expected_paths != candidate.keys():
         raise ValueError(f"System paths changed: {sorted(expected_paths ^ candidate.keys())[:12]}")
     for name, source in original.items():
-        target = candidate[name]
+        target = candidate[renamed_path(name, rename)]
         a, b = source.lstat(), target.lstat()
         added_subdirs = sum(path.parent == name and contents is None for path, contents in additions.items())
         old_metadata = (a.st_mode, a.st_uid, a.st_gid, a.st_mtime_ns, a.st_nlink + added_subdirs,
@@ -118,10 +133,12 @@ def verify_tree(before, after, inventory, attrs, replacements, additions):
     for name, contents in additions.items():
         target = candidate[name]
         info = target.lstat()
-        expected_mode = stat.S_IFDIR | 0o755 if contents is None else stat.S_IFREG | 0o644
+        default_mode = 0o755 if contents is None else 0o644
+        mode, label = addition_metadata.get(name, (default_mode, SYSTEM_FILE_LABEL))
+        expected_mode = (stat.S_IFDIR if contents is None else stat.S_IFREG) | mode
         if (info.st_mode, info.st_uid, info.st_gid, info.st_mtime_ns) != (expected_mode, 0, 0, 0):
             raise ValueError(f"New System path metadata differs: {name}")
-        if attrs(target) != {"security.selinux": SYSTEM_FILE_LABEL}:
+        if attrs(target) != {"security.selinux": label}:
             raise ValueError(f"New System path security label differs: {name}")
         if contents is not None and target.read_bytes() != contents:
             raise ValueError(f"New System file failed readback: {name}")
@@ -130,7 +147,7 @@ def verify_tree(before, after, inventory, attrs, replacements, additions):
 
 def stage(original, jar, output, prepare_replacements=None, expected_jar=PATCHED_JAR,
           expected_verity=PATCHED_VERITY, additions=None, source_sha256=ORIGINAL_SYSTEM,
-          source_telephony_sha256=ORIGINAL_JAR):
+          source_telephony_sha256=ORIGINAL_JAR, addition_metadata=None, rename=None):
     if original.stat().st_size != IMAGE_BYTES or digest(original) != source_sha256:
         raise ValueError("System differs from the verified RC9 handset capture")
     receipt_path = output.with_name("system-receipt.json")
@@ -146,6 +163,8 @@ def stage(original, jar, output, prepare_replacements=None, expected_jar=PATCHED
             raise ValueError("Unexpected patched telephony fs-verity metadata")
         replacements = {JAR: patched, VERITY: sidecar}
     additions = additions or {}
+    if addition_metadata and not addition_metadata.keys() <= additions.keys():
+        raise ValueError("Metadata override for a path outside the additions")
     mount_helpers = runpy.run_path(str(HERE.parent / "integration-build/build-monster-manifest-root.py"))
     mounted, inventory, attrs = (mount_helpers[x] for x in ("mounted", "inventory", "attrs"))
     avb = runpy.run_path(str(AVB))
@@ -189,7 +208,7 @@ def stage(original, jar, output, prepare_replacements=None, expected_jar=PATCHED
                     raise ValueError("Additional changes overlap the verified telephony replacements")
                 replacements.update(additional)
             print("Staging System files and xattrs", flush=True)
-            copy_tree_to_tar(before, archive, inventory, attrs, replacements, additions)
+            copy_tree_to_tar(before, archive, inventory, attrs, replacements, additions, addition_metadata, rename)
             print("Rebuilding System with LZ4HC", flush=True)
             subprocess.run([TOOLS / "mkfs.erofs", "--quiet", "--preserve-mtime", "-b4096", "-C65536",
                             "-zlz4hc,level=12", "--workers=8", f"-U{uuid}",
@@ -197,7 +216,7 @@ def stage(original, jar, output, prepare_replacements=None, expected_jar=PATCHED
             if candidate.stat().st_size > CORE_BYTES:
                 raise ValueError(f"Rebuilt EROFS exceeds existing System by {candidate.stat().st_size - CORE_BYTES} bytes")
             with mounted(candidate, intermediate / "after") as after:
-                paths = verify_tree(before, after, inventory, attrs, replacements, additions)
+                paths = verify_tree(before, after, inventory, attrs, replacements, additions, addition_metadata, rename)
 
         with candidate.open("r+b") as stream:
             stream.truncate(CORE_BYTES)
@@ -221,6 +240,8 @@ def stage(original, jar, output, prepare_replacements=None, expected_jar=PATCHED
             receipt["telephony_files_preserved"] = True
         if additions:
             receipt["added_filesystem_paths"] = [str(path) for path in additions]
+        if rename is not None:
+            receipt["renamed_directory"] = [str(path) for path in rename]
         with candidate.open("rb") as source, output.open("xb") as destination:
             shutil.copyfileobj(source, destination, length=4 << 20)
         receipt_path.write_text(json.dumps(receipt, indent=2) + "\n")

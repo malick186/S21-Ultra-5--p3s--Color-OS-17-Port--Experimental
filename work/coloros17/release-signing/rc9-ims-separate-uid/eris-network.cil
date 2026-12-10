@@ -1,0 +1,5 @@
+; Keep IKE and kernel IPsec setup scoped to the Samsung daemon.
+(allow p3s_eris self (capability (net_admin net_bind_service net_raw)))
+(allow p3s_eris self (netlink_route_socket (create bind read write getattr getopt setopt nlmsg_read nlmsg_write)))
+(allow p3s_eris self (netlink_xfrm_socket (create bind read write getattr getopt setopt nlmsg_read nlmsg_write)))
+(allow p3s_eris self (rawip_socket (create read write getattr getopt setopt)))

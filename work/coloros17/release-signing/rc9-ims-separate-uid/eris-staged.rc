@@ -1,0 +1,16 @@
+on post-fs-data
+    mkdir /data/misc/eris 0770 system system
+    restorecon /data/misc/eris
+
+on property:sys.boot_completed=1
+    start p3s_epdg_rule_worker
+    start eris
+
+service eris /system/bin/eris
+    class main
+    socket eris stream 0660 system inet u:r:p3s_eris:s0
+    user system
+    group system inet
+    capabilities NET_ADMIN NET_BIND_SERVICE NET_RAW
+    oneshot
+    disabled

@@ -1,0 +1,4 @@
+; multiclientd validates the SO_PEERCRED PID against /proc/PID/cmdline.
+; Grant this read only toward the dedicated IMS domain.
+(allow p3s_ims_radio_bridge p3s_samsung_ims (dir (getattr search)))
+(allow p3s_ims_radio_bridge p3s_samsung_ims (file (getattr open read)))

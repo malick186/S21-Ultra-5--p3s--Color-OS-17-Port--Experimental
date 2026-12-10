@@ -1,0 +1,4 @@
+secims       u:object_r:p3s_secims_service:s0
+ImsBase      u:object_r:p3s_imsbase_service:s0
+epdgService  u:object_r:p3s_epdg_service:s0
+p3s_epdg_routing  u:object_r:p3s_epdg_routing_service:s0

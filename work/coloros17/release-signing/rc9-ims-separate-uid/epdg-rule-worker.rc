@@ -1,0 +1,7 @@
+service p3s_epdg_rule_worker /system/bin/p3s-epdg-rule-worker
+    class main
+    user system
+    group system
+    capabilities NET_ADMIN NET_RAW
+    socket p3s_epdg_rules stream 0600 system system
+    disabled

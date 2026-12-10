@@ -1,0 +1,8 @@
+; Samsung IMS writes the exact SIM 1 and SIM 2 operator-name keys.
+(type p3s_ims_sim_mno_prop)
+(roletype object_r p3s_ims_sim_mno_prop)
+(typeattributeset property_type (p3s_ims_sim_mno_prop))
+(typeattributeset system_property_type (p3s_ims_sim_mno_prop))
+(typeattributeset system_internal_property_type (p3s_ims_sim_mno_prop))
+(allow p3s_samsung_ims p3s_ims_sim_mno_prop (file (getattr open read map)))
+(allow p3s_samsung_ims p3s_ims_sim_mno_prop (property_service (set)))

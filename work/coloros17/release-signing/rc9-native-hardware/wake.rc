@@ -1,0 +1,14 @@
+on post-fs-data && property:ro.boot.em.model=SM-G998B && property:ro.boot.hardware=exynos2100
+    mkdir /dev/.p3s_rc9_wake 0700 system system
+    restorecon /dev/.p3s_rc9_wake
+
+service p3s_native_wake /system/bin/sh /system/etc/p3s-native-wake.sh
+    class late_start
+    disabled
+    user system
+    group system input readproc
+    seclabel u:r:p3s_hw_wake:s0
+    restart_period 15
+
+on property:sys.boot_completed=1 && property:ro.boot.em.model=SM-G998B && property:ro.boot.hardware=exynos2100
+    start p3s_native_wake

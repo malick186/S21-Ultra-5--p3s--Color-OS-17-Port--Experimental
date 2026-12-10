@@ -1,0 +1,9 @@
+service p3s-ims-radio-bridge /system/bin/multiclientd -s 2
+    class main
+    disabled
+    user radio
+    group radio
+    seclabel u:r:p3s_ims_radio_bridge:s0:c154,c257,c512,c768
+
+on property:ril.halservice.registered.slot1=true && property:ril.halservice.registered.slot2=true
+    start p3s-ims-radio-bridge
